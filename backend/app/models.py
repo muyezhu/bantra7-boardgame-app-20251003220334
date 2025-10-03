@@ -1,31 +1,44 @@
-from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy import Column, ForeignKey, Integer, String, Table
+from sqlalchemy.orm import relationship
+
 from .database import Base
-from sqlalchemy import Column, String, Integer
-
-Base = declarative_base()
 
 
-class Game(Base):
-    __tablename__ = "games"
+game_labels = Table(
+    "game_labels",
+    Base.metadata,
+    Column("game_id", ForeignKey("board_games.id"), primary_key=True),
+    Column("label_id", ForeignKey("labels.id"), primary_key=True),
+)
 
-    game_id = Column(Integer, primary_key=True)
-    title = Column(String, unique=False, index=True)
-    # nb_players_max
-    # nb_players_min
-    # age_max
-    # age_min
-    # duration_max
-    # duration_min
-    # labels
-    # difficulty
-    # authors
-    # editors
-    # illustrators
+
+class BoardGame(Base):
+    __tablename__ = "board_games"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, nullable=False, index=True)
+    editor_name = Column(String, nullable=True)
+    min_players = Column(Integer, nullable=False)
+    max_players = Column(Integer, nullable=False)
+    min_age = Column(Integer, nullable=False)
+    average_duration_minutes = Column(Integer, nullable=False)
+
+    labels = relationship(
+        "Label",
+        secondary=game_labels,
+        back_populates="games",
+        lazy="joined",
+    )
 
 
 class Label(Base):
     __tablename__ = "labels"
 
-    label_id = Column(Integer, primary_key=True)
-    value = Column(String, unique=True, index=True)
-    color = Column(String, unique=False, index=True)
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, nullable=False, unique=True, index=True)
+
+    games = relationship(
+        "BoardGame",
+        secondary=game_labels,
+        back_populates="labels",
+    )
